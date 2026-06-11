@@ -2,7 +2,7 @@
 
 A mobile-first, **offline-capable PWA** that trains you into a hireable data analyst / data scientist / ML engineer:
 
-- 🎓 **7 learning tracks, 39 lessons** — SQL, Python, Pandas & NumPy, Statistics, Data Visualization, Machine Learning, Interview Prep
+- 🎓 **7 learning tracks, 51 lessons** — SQL, Python, Pandas & NumPy, Statistics, Data Visualization, Machine Learning, Interview Prep
 - 🧪 **Real, runnable exercises on-device** — SQL executes against a bundled SQLite database (sql.js/WASM); Python runs via Pyodide (CPython/WASM). Auto-graded with instant feedback, hints and revealable solutions.
 - 💼 **8 portfolio projects** with step checklists, free datasets, "what makes it impressive" rubrics and ready-to-steal resume bullets
 - 📚 **24-item curated reading library** — foundational papers (Breiman, Tidy Data, Transformers), tools (DuckDB, dbt, Airflow, MLflow) and career resources

@@ -524,5 +524,224 @@ print("OK: you built a working classifier from scratch")`,
         },
       ],
     },
+    {
+      id: 'ml-gd',
+      title: 'Gradient Descent from Scratch',
+      minutes: 18,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'The algorithm underneath all of deep learning',
+          md: `Almost every model you'll ever train — linear regression, logistic regression, neural networks, LLMs — learns the same way: **follow the slope of the loss downhill.**
+
+1. Start with random parameters
+2. Compute the loss (how wrong are we?)
+3. Compute the **gradient** — the direction of steepest increase
+4. Step the parameters the *opposite* way, scaled by the **learning rate**
+5. Repeat
+
+For a line ŷ = a + bx with MSE loss, calculus hands us the gradients:
+
+\`\`\`python
+errors = [y - (a + b * x) for x, y in zip(xs, ys)]
+grad_a = -2 * mean(errors)              # d(loss)/da
+grad_b = -2 * mean(e * x for e, x ...)  # d(loss)/db
+a -= lr * grad_a
+b -= lr * grad_b
+\`\`\`
+
+The learning rate is the famous knob: **too high → loss explodes** (you leap over the valley), **too low → training crawls**. Watching the loss every N steps and seeing it decrease is the universal sanity check — for this 5-point dataset and for GPT alike.`,
+        },
+        {
+          kind: 'example',
+          title: 'Watch the loss fall',
+          lang: 'python',
+          code: `xs = [0, 1, 2, 3, 4]
+ys = [1.2, 2.8, 5.1, 7.2, 8.9]   # roughly y = 1 + 2x
+
+a, b, lr = 0.0, 0.0, 0.05
+for step in range(401):
+    errs = [y - (a + b * x) for x, y in zip(xs, ys)]
+    loss = sum(e * e for e in errs) / len(xs)
+    a += lr * 2 * sum(errs) / len(xs)
+    b += lr * 2 * sum(e * x for e, x in zip(errs, xs)) / len(xs)
+    if step % 100 == 0:
+        print(f"step {step:3d}  loss {loss:.4f}  a={a:.2f} b={b:.2f}")`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-ml-gd-1',
+          title: 'Implement the optimizer',
+          lang: 'python',
+          prompt: `Write \`gd_fit(xs, ys, lr, steps)\` returning \`(a, b)\` after running gradient descent from a = b = 0, exactly as in the lesson (update both parameters each step using the current errors).
+
+Fit the clean data below — it should recover **a ≈ 1, b ≈ 2**.`,
+          starter: `xs = [0, 1, 2, 3, 4]
+ys = [1, 3, 5, 7, 9]   # exactly y = 1 + 2x
+
+def gd_fit(xs, ys, lr=0.05, steps=2000):
+    a, b = 0.0, 0.0
+    # the loop
+    return a, b
+
+a, b = gd_fit(xs, ys)
+print(f"a={a:.4f} b={b:.4f}")`,
+          solution: `xs = [0, 1, 2, 3, 4]
+ys = [1, 3, 5, 7, 9]
+
+def gd_fit(xs, ys, lr=0.05, steps=2000):
+    a, b = 0.0, 0.0
+    n = len(xs)
+    for _ in range(steps):
+        errs = [y - (a + b * x) for x, y in zip(xs, ys)]
+        a += lr * 2 * sum(errs) / n
+        b += lr * 2 * sum(e * x for e, x in zip(errs, xs)) / n
+    return a, b
+
+a, b = gd_fit(xs, ys)
+print(f"a={a:.4f} b={b:.4f}")`,
+          tests: `assert abs(a - 1) < 0.05, f"a is {a}, expected ~1"
+assert abs(b - 2) < 0.02, f"b is {b}, expected ~2"
+a2, b2 = gd_fit([0, 1, 2], [5, 5, 5])
+assert abs(a2 - 5) < 0.1 and abs(b2) < 0.05, "a flat line should give a~5, b~0"
+print("OK: you just implemented the engine of deep learning")`,
+          hint: 'Compute the error list fresh each step, then update `a` and `b`. Don\'t forget to divide both gradient sums by n.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-ml-gd-1',
+          question: 'You raise the learning rate and the loss starts INCREASING each step. What happened?',
+          choices: [
+            'The data has too much noise',
+            'Steps overshoot the minimum and bounce ever further up the loss surface — divergence',
+            'The gradient formula is wrong',
+            'More steps are needed',
+          ],
+          answer: 1,
+          explain:
+            'Classic divergence: each oversized step lands higher on the opposite wall of the valley. First response to an exploding loss: cut the learning rate.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-ml-gd-2',
+          question: 'What does "stochastic" gradient descent (SGD) change about the algorithm?',
+          choices: [
+            'Parameters update in a random direction',
+            'The gradient is computed on a small random batch instead of the full dataset each step',
+            'The learning rate is random',
+            'It only works on neural networks',
+          ],
+          answer: 1,
+          explain:
+            'Mini-batch gradients are noisy but vastly cheaper per step — the trade that makes training on millions of examples feasible.',
+        },
+      ],
+    },
+    {
+      id: 'ml-kmeans',
+      title: 'Clustering: k-means from Scratch',
+      minutes: 18,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'Finding structure without labels',
+          md: `Customer segments, anomaly groups, image compression — when there are no labels, clustering finds the structure. **k-means** is the first tool everyone reaches for:
+
+1. Pick k cluster centers (centroids)
+2. **Assign** every point to its nearest centroid
+3. **Update** each centroid to the mean of its assigned points
+4. Repeat 2–3 until assignments stop changing
+
+That's it. Two lines of logic, alternating until they agree.
+
+What interviewers probe:
+
+- **You choose k** — the algorithm can't. The elbow method (plot total distance vs k, look for the bend) and silhouette score guide the choice.
+- **Initialization matters** — bad starting centroids → bad local optimum. k-means++ seeding and multiple restarts (\`n_init\` in sklearn) are the standard fixes.
+- **Scale your features** (it's distance-based, same as kNN) and know it assumes roughly **spherical, similar-sized clusters** — it will happily slice a crescent moon in half.`,
+        },
+        {
+          kind: 'example',
+          title: 'One assign–update round, visible',
+          lang: 'python',
+          code: `points = [1, 2, 3, 10, 11, 12]
+c0, c1 = 2.0, 10.0   # initial centroids
+
+assign = [0 if abs(p - c0) <= abs(p - c1) else 1 for p in points]
+print("assignments:", assign)
+
+cluster0 = [p for p, a in zip(points, assign) if a == 0]
+cluster1 = [p for p, a in zip(points, assign) if a == 1]
+print("new centroids:", sum(cluster0)/len(cluster0), sum(cluster1)/len(cluster1))`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-ml-km-1',
+          title: 'Full k-means (1-D, k=2)',
+          lang: 'python',
+          prompt: `Implement \`kmeans2(points, c0, c1, iters=10)\`: repeat the assign step (ties → centroid 0) and the update step \`iters\` times, then return \`(c0, c1)\`.
+
+Guard the update: if a centroid ends up with **no points**, leave it where it is for that round.`,
+          starter: `points = [1, 2, 3, 10, 11, 12]
+
+def kmeans2(points, c0, c1, iters=10):
+    # repeat: assign each point, then move each centroid to its cluster mean
+    return c0, c1
+
+print(kmeans2(points, 2.0, 10.0))
+print(kmeans2(points, 1.0, 3.0))   # rough init — should still converge`,
+          solution: `points = [1, 2, 3, 10, 11, 12]
+
+def kmeans2(points, c0, c1, iters=10):
+    for _ in range(iters):
+        g0 = [p for p in points if abs(p - c0) <= abs(p - c1)]
+        g1 = [p for p in points if abs(p - c0) > abs(p - c1)]
+        if g0:
+            c0 = sum(g0) / len(g0)
+        if g1:
+            c1 = sum(g1) / len(g1)
+    return c0, c1
+
+print(kmeans2(points, 2.0, 10.0))
+print(kmeans2(points, 1.0, 3.0))`,
+          tests: `r1 = kmeans2(points, 2.0, 10.0)
+assert r1 == (2.0, 11.0), f"good init gave {r1}, expected (2.0, 11.0)"
+r2 = kmeans2(points, 1.0, 3.0)
+assert r2 == (2.0, 11.0), f"rough init gave {r2}, expected convergence to (2.0, 11.0)"
+r3 = kmeans2([5, 5, 5, 5], 0.0, 10.0)
+assert r3[0] == 5.0, "all points collapse to their mean"
+print("OK: k-means converges from multiple starting points")`,
+          hint: 'Each iteration: build the two groups with a comparison (`<=` sends ties to c0), then replace each centroid with its group mean. The clusters {1,2,3} and {10,11,12} have means 2 and 11.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-ml-km-1',
+          question: 'How does k-means decide the number of clusters k?',
+          choices: [
+            'It infers k from the data automatically',
+            'It doesn\'t — you choose k, guided by the elbow method or silhouette scores',
+            'k always equals the number of features',
+            'sklearn picks it via cross-validation',
+          ],
+          answer: 1,
+          explain:
+            '"k-means picks k" is a trap answer in interviews. The analyst chooses; the diagnostics only advise.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-ml-km-2',
+          question: 'Two runs of k-means on identical data produce different clusters. Why, and what is the standard fix?',
+          choices: [
+            'A bug in the implementation; file an issue',
+            'Random centroid initialization found different local optima — use k-means++ seeding and multiple restarts',
+            'The data changed between runs',
+            'k was too large',
+          ],
+          answer: 1,
+          explain:
+            'k-means only guarantees a local optimum. sklearn\'s defaults (k-means++, n_init) exist precisely because of this.',
+        },
+      ],
+    },
   ],
 }

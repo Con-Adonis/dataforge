@@ -715,5 +715,217 @@ ORDER BY rank;`,
         },
       ],
     },
+    {
+      id: 'sql-datetime',
+      title: 'Dates & Time: The Analyst’s Calendar',
+      minutes: 16,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'Almost every business question has a date in it',
+          md: `"Revenue *per month*", "signups *this quarter*", "orders *in the last 30 days*" — time bucketing is the most common transformation in analytics.
+
+SQLite stores dates as ISO-8601 text (\`'2024-07-15'\`), which has a beautiful property: **alphabetical order = chronological order**, so comparisons and sorting just work.
+
+The toolkit:
+
+\`\`\`sql
+strftime('%Y-%m', order_date)        -- '2024-07'  → month bucketing
+strftime('%w', order_date)           -- day of week (0 = Sunday)
+date(order_date, '+30 days')         -- date arithmetic
+julianday(a) - julianday(b)          -- difference in days
+date('now')                          -- today
+\`\`\`
+
+**The month-bucket pattern** — memorize it, you'll write it weekly:
+
+\`\`\`sql
+SELECT strftime('%Y-%m', order_date) AS month, COUNT(*) AS orders
+FROM orders
+GROUP BY month
+ORDER BY month;
+\`\`\`
+
+Other databases spell it differently (\`DATE_TRUNC('month', ...)\` in Postgres/Snowflake, \`FORMAT_DATE\` in BigQuery) but the *idea* — truncate timestamps to a grain, then group — is universal.`,
+        },
+        {
+          kind: 'example',
+          title: 'Orders per month',
+          lang: 'sql',
+          code: `SELECT strftime('%Y-%m', order_date) AS month,
+       COUNT(*) AS n_orders
+FROM orders
+GROUP BY month
+ORDER BY month;`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-sql-dt-1',
+          title: 'Monthly revenue trend',
+          lang: 'sql',
+          prompt: `Build the chart-ready table: **completed-order revenue per month**. Columns \`month\` (format \`YYYY-MM\`) and \`revenue\`, ordered by month ascending.`,
+          starter: `SELECT strftime('%Y-%m', o.order_date) AS month,
+       -- revenue here
+FROM orders o
+JOIN order_items oi ON oi.order_id = o.order_id
+`,
+          solution: `SELECT strftime('%Y-%m', o.order_date) AS month,
+       SUM(oi.quantity * oi.unit_price) AS revenue
+FROM orders o
+JOIN order_items oi ON oi.order_id = o.order_id
+WHERE o.status = 'completed'
+GROUP BY month
+ORDER BY month;`,
+          ordered: true,
+          hint: 'Filter `status = \'completed\'`, `GROUP BY month`, `ORDER BY month`.',
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-sql-dt-2',
+          title: 'Customer tenure',
+          lang: 'sql',
+          prompt: `For each customer, compute how many **days** they had been signed up as of \`2024-10-01\`: columns \`name\` and \`tenure_days\` (a whole number — wrap the julianday difference in \`CAST(... AS INTEGER)\`), ordered by tenure_days descending.`,
+          starter: `SELECT name,
+       -- days between signup_date and 2024-10-01
+FROM customers
+`,
+          solution: `SELECT name,
+       CAST(julianday('2024-10-01') - julianday(signup_date) AS INTEGER) AS tenure_days
+FROM customers
+ORDER BY tenure_days DESC;`,
+          ordered: true,
+          hint: '`julianday(\'2024-10-01\') - julianday(signup_date)` gives days as a float; CAST it to INTEGER.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-sql-dt-1',
+          question: 'Why does `WHERE order_date >= \'2024-07-01\'` work correctly on ISO-8601 text dates?',
+          choices: [
+            'SQLite secretly converts text to timestamps',
+            'ISO-8601 (YYYY-MM-DD) sorts alphabetically in the same order as chronologically',
+            'It only works by luck on this dataset',
+            'Text comparison ignores the dashes',
+          ],
+          answer: 1,
+          explain:
+            'Fixed-width, biggest-unit-first formatting makes string order equal date order — the reason ISO-8601 is the universal data interchange format.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-sql-dt-2',
+          question: 'The Postgres equivalent of the month-bucket pattern is…',
+          choices: [
+            "`SPLIT(order_date, '-')`",
+            "`DATE_TRUNC('month', order_date)`",
+            '`MONTHNAME(order_date)`',
+            '`EXTRACT(order_date)`',
+          ],
+          answer: 1,
+          explain:
+            'DATE_TRUNC truncates a timestamp to a grain (month, week, day) — same idea as strftime bucketing, and a very common interview vocabulary check.',
+        },
+      ],
+    },
+    {
+      id: 'sql-selfjoin',
+      title: 'Self-Joins & Hierarchies',
+      minutes: 16,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'When a table relates to itself',
+          md: `Employees have managers *who are also employees*. To pair each row with its related row in the **same table**, join the table to itself with two aliases:
+
+\`\`\`sql
+SELECT e.name AS employee, m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;
+\`\`\`
+
+Read it as two copies: \`e\` (the employee view) and \`m\` (the manager view). LEFT JOIN keeps people with no manager (the executives, \`manager_id IS NULL\`).
+
+Self-joins power a whole question family interviewers love:
+
+- "Employees who earn more/less than their manager" (LeetCode #181, asked constantly)
+- "How many direct reports does each manager have?"
+- "Pairs of customers in the same city"
+
+Bonus tool — **set operations** stack results vertically:
+
+- \`UNION ALL\` — concatenate, keep duplicates (fast)
+- \`UNION\` — concatenate, dedupe (slower)
+- \`INTERSECT\` / \`EXCEPT\` — rows in both / rows in the first only`,
+        },
+        {
+          kind: 'example',
+          title: 'Everyone with their manager',
+          lang: 'sql',
+          code: `SELECT e.name AS employee, e.department,
+       m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id
+ORDER BY e.department, e.name;`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-sql-sj-1',
+          title: 'The classic: salary vs manager',
+          lang: 'sql',
+          prompt: `Find employees who earn **less than their manager**. Return \`employee\` (their name), \`salary\`, and \`manager\` (the manager's name).`,
+          starter: `SELECT e.name AS employee, e.salary,
+       m.name AS manager
+FROM employees e
+`,
+          solution: `SELECT e.name AS employee, e.salary,
+       m.name AS manager
+FROM employees e
+JOIN employees m ON e.manager_id = m.employee_id
+WHERE e.salary < m.salary;`,
+          hint: 'Inner join `employees m ON e.manager_id = m.employee_id`, then compare `e.salary < m.salary`.',
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-sql-sj-2',
+          title: 'Direct reports per manager',
+          lang: 'sql',
+          prompt: `Count each manager's **direct reports**: columns \`manager\` (name) and \`reports\`, ordered by reports descending, then manager ascending.`,
+          starter: `SELECT m.name AS manager,
+       COUNT(*) AS reports
+FROM employees e
+`,
+          solution: `SELECT m.name AS manager,
+       COUNT(*) AS reports
+FROM employees e
+JOIN employees m ON e.manager_id = m.employee_id
+GROUP BY m.name
+ORDER BY reports DESC, manager ASC;`,
+          ordered: true,
+          hint: 'Join employee→manager, then GROUP BY the manager’s name.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-sql-sj-1',
+          question: 'Why does the salary-comparison query use an INNER join while the "everyone with their manager" example uses LEFT?',
+          choices: [
+            'INNER is faster, always prefer it',
+            'Executives have no manager to compare against, so dropping them is correct for the comparison — but wrong for a full roster',
+            'LEFT JOIN cannot be used on the same table',
+            'No reason; they are interchangeable',
+          ],
+          answer: 1,
+          explain:
+            'Join type encodes intent: comparisons need both sides to exist; roster listings must keep unmatched rows. Choosing deliberately is the skill.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-sql-sj-2',
+          question: 'You stack two quarterly extract tables that may share rows. You need each row exactly once. Which operator?',
+          choices: ['`UNION ALL`', '`UNION`', '`INTERSECT`', '`CROSS JOIN`'],
+          answer: 1,
+          explain:
+            'UNION dedupes across the stacked result; UNION ALL would keep the shared rows twice. (When inputs are known disjoint, UNION ALL is preferred — it skips the dedupe cost.)',
+        },
+      ],
+    },
   ],
 }

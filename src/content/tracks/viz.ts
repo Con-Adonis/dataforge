@@ -296,5 +296,84 @@ print("OK: dashboard-ready KPI table")`,
         },
       ],
     },
+    {
+      id: 'viz-color',
+      title: 'Color: The Most Misused Channel',
+      minutes: 13,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'Color is data — treat it like data',
+          md: `Three palette types, three jobs. Mixing them up is the most common dashboard mistake after truncated axes:
+
+- **Categorical** — distinct hues for distinct groups (regions, products). Max ~6–8 before it's noise.
+- **Sequential** — one hue, light → dark, for ordered magnitude (low → high sales). Choropleth maps live here.
+- **Diverging** — two hues meeting at a meaningful midpoint (loss ↔ profit, below ↔ above target). The midpoint must mean something!
+
+Hard rules:
+
+1. **~1 in 12 men is red-green colorblind.** Never encode meaning in red vs green alone — pair color with position, shape or labels. Use colorblind-safe palettes (Okabe-Ito, viridis).
+2. **Rainbow palettes lie**: perceived brightness jumps unevenly, inventing false boundaries in smooth data (the reason "jet" was banished from matplotlib).
+3. **Grey is your best color.** Grey everything, then one saturated color on the thing that matters — the highlight pattern from the storytelling lesson.
+4. Red means "bad/down" in Western business charts and "up" in East Asian stock markets. Know your audience.`,
+        },
+        {
+          kind: 'quiz',
+          id: 'q-viz-col-1',
+          question: 'A map of unemployment rate (0–15%) by county needs which palette type?',
+          choices: [
+            'Categorical — one color per county',
+            'Sequential — light to dark in one hue',
+            'Diverging — red to green',
+            'Rainbow — maximum differentiation',
+          ],
+          answer: 1,
+          explain:
+            'One ordered magnitude → sequential. Diverging would need a meaningful midpoint; rainbow invents fake structure.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-viz-col-2',
+          question: 'Your dashboard marks "good" metrics green and "bad" metrics red, with no other cue. The problem?',
+          choices: [
+            'Red and green clash aesthetically',
+            'Roughly 8% of male viewers cannot distinguish them — encode with an icon, label or position as well',
+            'Green is reserved for finance',
+            'Nothing, this is the standard',
+          ],
+          answer: 1,
+          explain:
+            'Deuteranopia makes red/green-only encoding unreadable. ▲/▼ icons or explicit labels cost nothing and fix it.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-viz-col-3',
+          question: 'Showing each region\'s deviation from the sales TARGET (some above, some below) calls for…',
+          choices: [
+            'Sequential palette centered on zero',
+            'A diverging palette with the midpoint at the target',
+            'Categorical palette',
+            'A single color at varying opacity',
+          ],
+          answer: 1,
+          explain:
+            'Two directions from a meaningful middle = diverging. The midpoint at target makes over/under instantly visible.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-viz-col-4',
+          question: 'Why was the "jet" rainbow colormap removed as the matplotlib default?',
+          choices: [
+            'Licensing issues',
+            'Its uneven perceived brightness creates artificial bands and hides real gradients; viridis is perceptually uniform',
+            'It rendered slowly',
+            'Users found it ugly',
+          ],
+          answer: 1,
+          explain:
+            'Perceptual uniformity means equal data steps look like equal color steps — the property jet lacks and viridis was designed for.',
+        },
+      ],
+    },
   ],
 }

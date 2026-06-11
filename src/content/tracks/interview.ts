@@ -336,5 +336,117 @@ For **"design a metric"** questions, use a simple hierarchy: one North Star (val
         },
       ],
     },
+    {
+      id: 'iv-stats',
+      title: 'Statistics Rapid-Fire',
+      minutes: 16,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'The 10-minute stats gauntlet',
+          md: `Most data science loops include a rapid-fire stats round. The recurring cast:
+
+- **Expected value** — \`E[X] = Σ xᵢ·pᵢ\`. Asked via dice, coins and pricing games. \`E[X²] − E[X]²\` gives the variance.
+- **Geometric intuition** — "expected flips until heads" = 1/p (fair coin: 2). Memoryless: after 5 tails, still 2 more expected.
+- **The birthday problem** — 23 people → >50% chance of a shared birthday. The lesson: pairs grow quadratically; intuition fails on collisions.
+- **Conditional probability traps** — the two-children puzzle, base-rate fallacies (your Bayes lesson), Monty Hall (switch: ⅔).
+- **Knowing the limits of your tools** — Pearson r only sees *linear* relationships; a perfect parabola can have r = 0.
+
+Process tip: think out loud, define the random variable, write the formula *before* plugging numbers. A wrong answer with clean reasoning scores better than a lucky guess.`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-iv-st-1',
+          title: 'EV and variance, by hand',
+          lang: 'python',
+          prompt: `Implement \`expected_value(outcomes, probs)\` and \`variance(outcomes, probs)\` (using \`E[X²] − E[X]²\`).
+
+Then evaluate a pricing game: pay $4 to roll one fair die and win that many dollars. Store the player's expected **profit** in \`profit\`.`,
+          starter: `def expected_value(outcomes, probs):
+    pass
+
+def variance(outcomes, probs):
+    pass
+
+die = [1, 2, 3, 4, 5, 6]
+fair = [1/6] * 6
+
+profit = # EV of the roll minus the $4 cost
+
+print(expected_value(die, fair), variance(die, fair), profit)`,
+          solution: `def expected_value(outcomes, probs):
+    return sum(x * p for x, p in zip(outcomes, probs))
+
+def variance(outcomes, probs):
+    ev = expected_value(outcomes, probs)
+    ev2 = sum(x * x * p for x, p in zip(outcomes, probs))
+    return ev2 - ev ** 2
+
+die = [1, 2, 3, 4, 5, 6]
+fair = [1/6] * 6
+
+profit = expected_value(die, fair) - 4
+
+print(expected_value(die, fair), variance(die, fair), profit)`,
+          tests: `assert abs(expected_value(die, fair) - 3.5) < 1e-9
+assert abs(variance(die, fair) - 35/12) < 1e-9, f"variance is {variance(die, fair)}, expected 35/12 ≈ 2.9167"
+assert abs(profit - (-0.5)) < 1e-9, f"profit is {profit}: a $4 ticket for a 3.5 EV roll loses 50 cents"
+assert abs(expected_value([0, 100], [0.9, 0.1]) - 10) < 1e-9
+print("OK: EV machinery ready for the gauntlet")`,
+          hint: 'E[X] of a die = 3.5. E[X²] = (1+4+9+16+25+36)/6 = 91/6, so Var = 91/6 − 12.25 = 35/12.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-iv-st-1',
+          question: 'Expected number of fair-coin flips to see the first heads — and does flipping 5 tails in a row change it?',
+          choices: [
+            '2 flips; after 5 tails, fewer are expected (heads is "due")',
+            '2 flips; after 5 tails, still 2 more expected — the process is memoryless',
+            '1 flip either way',
+            'It depends on the coin\'s history',
+          ],
+          answer: 1,
+          explain:
+            'Geometric distribution: E = 1/p = 2, and independence means history is irrelevant. "Due for a win" is the gambler\'s fallacy.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-iv-st-2',
+          question: 'Roughly how many people in a room make a shared birthday more likely than not?',
+          choices: ['183', '57', '23', '365'],
+          answer: 2,
+          explain:
+            '23 people create 253 pairs — collisions scale with pairs, not people. The same math explains hash collisions and duplicate user IDs.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-iv-st-3',
+          question: 'y is a perfect symmetric parabola in x (y = x², with x centered at 0). What is the Pearson correlation?',
+          choices: [
+            'Close to +1 — the relationship is perfect',
+            'Close to 0 — Pearson only detects linear association',
+            'Exactly −1',
+            'Undefined',
+          ],
+          answer: 1,
+          explain:
+            'A perfect *nonlinear* relationship can be invisible to r. This is the interview version of "always plot your data" (hello, Anscombe).',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-iv-st-4',
+          question: 'Monty Hall: you pick a door, the host (who knows) opens a different door revealing a goat and offers a switch. You should…',
+          choices: [
+            'Stay — it\'s now 50/50',
+            'Switch — winning probability becomes 2/3',
+            'Switch — but only for 3 doors exactly, it\'s 50/50 otherwise',
+            'It never matters',
+          ],
+          answer: 1,
+          explain:
+            'Your initial pick wins 1/3 of the time; the host\'s reveal concentrates the remaining 2/3 onto the other closed door. Explaining *why* is the real test.',
+        },
+      ],
+    },
   ],
 }

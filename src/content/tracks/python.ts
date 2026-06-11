@@ -666,5 +666,228 @@ print("OK: pipeline produces clean, correct metrics")`,
         },
       ],
     },
+    {
+      id: 'py-json',
+      title: 'JSON: The Language of APIs',
+      minutes: 15,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'Half the data you will ever touch arrives as JSON',
+          md: `APIs, logs, config files, NoSQL exports — all JSON. Python's mapping is direct:
+
+| JSON | Python |
+|---|---|
+| object \`{}\` | dict |
+| array \`[]\` | list |
+| string / number | str / int / float |
+| true / false / null | True / False / None |
+
+\`\`\`python
+import json
+
+data = json.loads(raw_string)   # parse  (loads = "load string")
+text = json.dumps(data, indent=2)  # serialize
+\`\`\`
+
+Real API responses are **nested** — dicts in lists in dicts. Navigate defensively:
+
+\`\`\`python
+user["orders"]                  # KeyError if missing — fails loudly
+user.get("orders", [])          # default if missing — fails gracefully
+\`\`\`
+
+The daily-work pattern: parse → loop the records → pull out the fields you need → aggregate. Exactly like the data pipeline capstone, but with structure instead of comma-splitting.`,
+        },
+        {
+          kind: 'example',
+          title: 'Walking a nested response',
+          lang: 'python',
+          code: `import json
+
+raw = '{"team": "Data", "members": [{"name": "Dana", "level": 5}, {"name": "Raj", "level": 4}]}'
+data = json.loads(raw)
+
+print(data["team"])
+for m in data["members"]:
+    print(f"{m['name']} is level {m['level']}")
+print(data.get("budget", "no budget field"))`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-py-json-1',
+          title: 'Mine the API response',
+          lang: 'python',
+          prompt: `Parse \`raw\` and compute:
+1. \`n_users\` — how many users
+2. \`revenue\` — the sum of every order total across all users
+3. \`biggest_spender\` — the **name** of the user whose orders sum highest`,
+          starter: `import json
+
+raw = '{"users": [{"id": 1, "name": "Ava", "orders": [{"total": 120.5}, {"total": 89.0}]}, {"id": 2, "name": "Liam", "orders": []}, {"id": 3, "name": "Sofia", "orders": [{"total": 230.0}]}]}'
+
+data = json.loads(raw)
+
+n_users = # ...
+revenue = # ...
+biggest_spender = # ...
+
+print(n_users, revenue, biggest_spender)`,
+          solution: `import json
+
+raw = '{"users": [{"id": 1, "name": "Ava", "orders": [{"total": 120.5}, {"total": 89.0}]}, {"id": 2, "name": "Liam", "orders": []}, {"id": 3, "name": "Sofia", "orders": [{"total": 230.0}]}]}'
+
+data = json.loads(raw)
+
+n_users = len(data["users"])
+revenue = sum(o["total"] for u in data["users"] for o in u["orders"])
+spend = {u["name"]: sum(o["total"] for o in u["orders"]) for u in data["users"]}
+biggest_spender = max(spend, key=spend.get)
+
+print(n_users, revenue, biggest_spender)`,
+          tests: `assert n_users == 3, f"n_users is {n_users}"
+assert abs(revenue - 439.5) < 1e-9, f"revenue is {revenue}"
+assert biggest_spender == "Sofia", f"biggest_spender is {biggest_spender}"
+print("OK: nested JSON mined correctly")`,
+          hint: 'Per-user spend first (a dict comprehension works), then `max(spend, key=spend.get)`. Sofia’s single 230.0 beats Ava’s 120.5 + 89.0.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-py-json-1',
+          question: 'What is the difference between `json.load` and `json.loads`?',
+          choices: [
+            'loads is the newer name',
+            'load reads from a file object; loads parses a string',
+            'loads is for lists only',
+            'load validates, loads does not',
+          ],
+          answer: 1,
+          explain: 'The trailing "s" means string. Same pair exists for writing: dump (file) vs dumps (string).',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-py-json-2',
+          question: 'An API sometimes omits the `"discount"` field. Which access pattern won\'t crash?',
+          choices: [
+            '`order["discount"]`',
+            '`order.get("discount", 0)`',
+            '`order.discount`',
+            '`order[discount]`',
+          ],
+          answer: 1,
+          explain:
+            '.get with a default is the defensive idiom for optional fields. Brackets raise KeyError; attribute access doesn\'t work on dicts at all.',
+        },
+      ],
+    },
+    {
+      id: 'py-dates',
+      title: 'Dates, Deltas & Streaks',
+      minutes: 15,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'Time bugs are the most expensive bugs',
+          md: `The \`datetime\` module turns date strings into objects you can do math on:
+
+\`\`\`python
+from datetime import date, timedelta
+
+d = date.fromisoformat("2024-07-15")
+d.weekday()              # 0 = Monday … 6 = Sunday
+d + timedelta(days=30)   # date arithmetic
+(d2 - d1).days           # difference as an int
+\`\`\`
+
+Rules that prevent production incidents:
+
+1. **Store and compute in UTC; convert to local time only for display.** Mixed timezones silently shift events across day boundaries and corrupt every daily metric downstream.
+2. **Never do date math on strings** — \`"2024-1-9" < "2024-08-15"\` is False in string-land (\`"1"\` sorts after \`"0"\`)! Parse first.
+3. ISO format (\`YYYY-MM-DD\`) in, ISO format out — it's what every other tool expects.
+
+A classic interview/real-work task you now have the tools for: find the **longest streak of consecutive days** in an activity log — the same logic that powers this app's streak counter.`,
+        },
+        {
+          kind: 'example',
+          title: 'Date math basics',
+          lang: 'python',
+          code: `from datetime import date, timedelta
+
+launch = date.fromisoformat("2024-03-08")
+review = launch + timedelta(days=90)
+gap = (review - launch).days
+
+print(f"90-day review lands on {review} (a weekday index {review.weekday()})")
+print(f"gap check: {gap} days")`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-py-dates-1',
+          title: 'Longest activity streak',
+          lang: 'python',
+          prompt: `\`active_days\` holds ISO date strings (unsorted, no duplicates). Compute \`longest\` — the length of the longest run of **consecutive calendar days**.
+
+Plan: parse all to \`date\` objects, sort, walk the list comparing each day to the previous (\`(cur - prev).days == 1\` extends the run).`,
+          starter: `from datetime import date
+
+active_days = ["2024-01-05", "2024-01-01", "2024-01-02",
+               "2024-01-03", "2024-01-08", "2024-01-09",
+               "2024-01-10", "2024-01-11", "2024-01-20"]
+
+longest = 1
+# parse, sort, walk
+
+print(longest)`,
+          solution: `from datetime import date
+
+active_days = ["2024-01-05", "2024-01-01", "2024-01-02",
+               "2024-01-03", "2024-01-08", "2024-01-09",
+               "2024-01-10", "2024-01-11", "2024-01-20"]
+
+days = sorted(date.fromisoformat(d) for d in active_days)
+longest = 1
+run = 1
+for prev, cur in zip(days, days[1:]):
+    if (cur - prev).days == 1:
+        run += 1
+        longest = max(longest, run)
+    else:
+        run = 1
+
+print(longest)`,
+          tests: `assert longest == 4, f"longest is {longest}, expected 4 (Jan 8-11)"
+print("OK: streak logic correct")`,
+          hint: 'Two counters: the current `run` and the best-so-far `longest`. Reset `run` to 1 when the gap isn’t exactly 1 day. The Jan 8–11 run (4 days) beats Jan 1–3 (3 days).',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-py-dates-1',
+          question: 'Why is comparing raw date strings like `"2024-7-9" < "2024-11-02"` dangerous?',
+          choices: [
+            'String comparison is slow',
+            'Without zero-padding, "7" sorts after "1", so July looks later than November',
+            'Python forbids comparing strings',
+            'It works fine — strings always compare correctly',
+          ],
+          answer: 1,
+          explain:
+            'ISO ordering only holds with strict zero-padded YYYY-MM-DD. The moment formats vary, parse to date objects before comparing.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-py-dates-2',
+          question: 'Your daily-active-users chart shows a weird dip every day at midnight UTC for Asian users. Most likely cause?',
+          choices: [
+            'Users in Asia sleep at UTC midnight',
+            'Events are bucketed by UTC day, splitting Asian evenings across two "days"',
+            'A database index is missing',
+            'Leap seconds',
+          ],
+          answer: 1,
+          explain:
+            'Timezone-naive daily bucketing slices foreign-timezone activity mid-evening. Compute in UTC, but bucket user-facing metrics in the user\'s timezone — or at least know which one you chose.',
+        },
+      ],
+    },
   ],
 }

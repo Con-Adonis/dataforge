@@ -623,5 +623,229 @@ print("OK: dataset is clean and trustworthy")`,
         },
       ],
     },
+    {
+      id: 'dw-reshape',
+      title: 'Reshaping: Pivot & Melt',
+      minutes: 15,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'Long for computing, wide for humans',
+          md: `Data has two shapes:
+
+**Long** — one row per observation (\`month, region, sales\`). Databases produce it; \`groupby\` loves it.
+**Wide** — one row per entity, one column per category (months down, regions across). Humans and Excel love it.
+
+Professional analysts move between them constantly:
+
+\`\`\`python
+# long → wide (the report view)
+wide = df.pivot_table(index="month", columns="region",
+                      values="sales", aggfunc="sum")
+
+# wide → long (back to analyzable)
+long = wide.reset_index().melt(id_vars="month",
+                               var_name="region", value_name="sales")
+\`\`\`
+
+\`pivot_table\` quietly does a groupby too — duplicates of an (index, column) pair get aggregated by \`aggfunc\` (**default \`"mean"\`** — a classic silent-bug source; state it explicitly).
+
+Rule of thumb worth repeating in interviews: **store and process long, present wide.**`,
+        },
+        {
+          kind: 'example',
+          title: 'Long → wide in one call',
+          lang: 'python',
+          code: `import pandas as pd
+
+long = pd.DataFrame({
+    "month": ["Jan", "Jan", "Feb", "Feb"],
+    "region": ["east", "west", "east", "west"],
+    "sales": [100, 150, 120, 130],
+})
+
+wide = long.pivot_table(index="month", columns="region",
+                        values="sales", aggfunc="sum")
+print(wide)`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-dw-rs-1',
+          title: 'Build the regional report',
+          lang: 'python',
+          prompt: `\`sales\` is long — and note the **two** Jan/east rows that must be summed. Build \`wide\` with \`pivot_table\` (months as index, regions as columns, summed sales), then extract \`jan_east\` and \`feb_west\` as numbers from it with \`.loc\`.`,
+          starter: `import pandas as pd
+
+sales = pd.DataFrame({
+    "month": ["Jan", "Jan", "Feb", "Feb", "Jan"],
+    "region": ["east", "west", "east", "west", "east"],
+    "sales": [100, 150, 120, 130, 50],
+})
+
+wide = # pivot_table here
+jan_east = # ...
+feb_west = # ...
+
+print(wide)
+print(jan_east, feb_west)`,
+          solution: `import pandas as pd
+
+sales = pd.DataFrame({
+    "month": ["Jan", "Jan", "Feb", "Feb", "Jan"],
+    "region": ["east", "west", "east", "west", "east"],
+    "sales": [100, 150, 120, 130, 50],
+})
+
+wide = sales.pivot_table(index="month", columns="region",
+                         values="sales", aggfunc="sum")
+jan_east = wide.loc["Jan", "east"]
+feb_west = wide.loc["Feb", "west"]
+
+print(wide)
+print(jan_east, feb_west)`,
+          tests: `assert wide.shape == (2, 2), f"wide shape is {wide.shape}"
+assert jan_east == 150, f"jan_east is {jan_east} — did the two Jan/east rows get summed?"
+assert feb_west == 130, f"feb_west is {feb_west}"
+assert wide.loc["Feb", "east"] == 120
+print("OK: pivot mastered, duplicates aggregated")`,
+          hint: 'Without `aggfunc="sum"` the duplicate Jan/east rows would be *averaged* (75!) instead of summed (150) — the exact silent bug from the lesson.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-dw-rs-1',
+          question: 'You call `pivot_table` without specifying `aggfunc` and your revenue report looks suspiciously low. Why?',
+          choices: [
+            'pivot_table drops duplicate rows',
+            'The default aggfunc is "mean", so duplicate cells were averaged instead of summed',
+            'pivot_table only works on sorted data',
+            'NaNs were counted as zero',
+          ],
+          answer: 1,
+          explain: 'The mean-by-default behavior has shipped wrong numbers to many real dashboards. Always state aggfunc explicitly.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-dw-rs-2',
+          question: 'You receive an Excel sheet with one column per month (wide). Before doing groupby analysis you should…',
+          choices: [
+            'transpose it',
+            'melt it to long format (one row per entity-month)',
+            'pivot it wider',
+            'convert it to a NumPy array',
+          ],
+          answer: 1,
+          explain: 'melt = wide → long. Long format is what groupby, plotting libraries and databases all expect.',
+        },
+      ],
+    },
+    {
+      id: 'dw-time',
+      title: 'Time Series: Resample & Rolling',
+      minutes: 16,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'The datetime index superpower',
+          md: `Give pandas a real datetime index and it speaks calendar fluently:
+
+\`\`\`python
+df["date"] = pd.to_datetime(df["date"])
+ts = df.set_index("date")["sales"]
+
+ts.resample("W").sum()      # daily → weekly totals
+ts.resample("MS").mean()    # monthly averages (MS = month start)
+ts.rolling(7).mean()        # 7-day moving average (smooths noise)
+ts.shift(1)                 # yesterday's value → growth rates
+\`\`\`
+
+- **resample** is a groupby over time buckets — it knows weeks, months, quarters.
+- **rolling** slides a window over the series; the first \`n−1\` values are NaN (not enough history) — expected, not a bug.
+- **shift** aligns a series with its own past: \`(ts / ts.shift(7) - 1)\` = week-over-week growth.
+
+Every retail dashboard you've ever seen — "weekly revenue, 4-week moving average, YoY growth" — is these three methods in a trench coat.`,
+        },
+        {
+          kind: 'example',
+          title: 'Daily noise → weekly signal',
+          lang: 'python',
+          code: `import pandas as pd
+
+ts = pd.Series(
+    [10, 12, 11, 15, 14, 16, 18, 17, 20, 22],
+    index=pd.date_range("2024-01-01", periods=10, freq="D"),
+)
+
+print(ts.resample("W").sum())
+print(ts.rolling(3).mean().tail(3))`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-dw-ts-1',
+          title: 'Weekly totals and the smoother',
+          lang: 'python',
+          prompt: `Using the same kind of series, compute:
+1. \`weekly\` — weekly sums via \`resample("W").sum()\`
+2. \`roll_last\` — the **final value** of the 3-day rolling mean (a float)
+
+(2024-01-01 was a Monday; pandas weeks end on Sunday, so the first bucket holds the first 7 days.)`,
+          starter: `import pandas as pd
+
+ts = pd.Series(
+    [10, 12, 11, 15, 14, 16, 18, 17, 20, 22],
+    index=pd.date_range("2024-01-01", periods=10, freq="D"),
+)
+
+weekly = # ...
+roll_last = # ...
+
+print(weekly)
+print(roll_last)`,
+          solution: `import pandas as pd
+
+ts = pd.Series(
+    [10, 12, 11, 15, 14, 16, 18, 17, 20, 22],
+    index=pd.date_range("2024-01-01", periods=10, freq="D"),
+)
+
+weekly = ts.resample("W").sum()
+roll_last = ts.rolling(3).mean().iloc[-1]
+
+print(weekly)
+print(roll_last)`,
+          tests: `assert len(weekly) == 2, f"expected 2 weekly buckets, got {len(weekly)}"
+assert weekly.iloc[0] == 96, f"first week is {weekly.iloc[0]}, expected 96"
+assert weekly.iloc[1] == 59, f"second week is {weekly.iloc[1]}, expected 59"
+assert abs(roll_last - 19.666667) < 0.001, f"roll_last is {roll_last}"
+print("OK: resample and rolling under control")`,
+          hint: 'Week 1 = Mon Jan 1 … Sun Jan 7 → 10+12+11+15+14+16+18 = 96. The last rolling-3 window is (17, 20, 22).',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-dw-ts-1',
+          question: 'A 7-day rolling mean of a daily series starts with 6 NaN values. This means…',
+          choices: [
+            'the data is corrupted',
+            'expected behavior — the window needs 7 points before it can produce a value',
+            'you must fillna(0) first',
+            'rolling only works on weekly data',
+          ],
+          answer: 1,
+          explain: 'No full window, no value. Pass min_periods if you want partial-window output — but know you changed the definition.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-dw-ts-2',
+          question: 'Which computes week-over-week growth of a daily series correctly?',
+          choices: [
+            '`ts / ts - 1`',
+            '`ts.diff(7)` only',
+            '`ts / ts.shift(7) - 1`',
+            '`ts.rolling(7).sum()`',
+          ],
+          answer: 2,
+          explain: 'shift(7) aligns each day with the same weekday last week; the ratio minus 1 is the growth rate. diff(7) gives the absolute change.',
+        },
+      ],
+    },
   ],
 }

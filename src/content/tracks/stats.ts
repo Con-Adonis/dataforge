@@ -555,5 +555,224 @@ print("OK: correlation implemented from scratch")`,
         },
       ],
     },
+    {
+      id: 'st-bootstrap',
+      title: 'The Bootstrap: Uncertainty Without Formulas',
+      minutes: 16,
+      blocks: [
+        {
+          kind: 'concept',
+          title: 'Resample your way to a confidence interval',
+          md: `The CI formula from the sampling lesson works for **means**. But what's the confidence interval of a *median*? A *95th percentile*? A *ratio of two metrics*? There's no clean formula — and in industry you need those constantly.
+
+**The bootstrap** (Efron, 1979) sidesteps formulas entirely:
+
+1. Resample your data **with replacement** to the same size n
+2. Compute the statistic on the resample
+3. Repeat ~1,000–10,000 times
+4. The middle 95% of those values **is** your 95% CI
+
+\`\`\`python
+import random
+boots = []
+for _ in range(5000):
+    resample = random.choices(data, k=len(data))   # with replacement!
+    boots.append(my_statistic(resample))
+boots.sort()
+ci = (boots[int(0.025 * len(boots))], boots[int(0.975 * len(boots))])
+\`\`\`
+
+Why it works: the resampling distribution mimics what you'd see if you could re-run the original data collection. Limits to mention in interviews: it can't fix a biased sample, and it struggles with extreme tail statistics on tiny n.`,
+        },
+        {
+          kind: 'example',
+          title: 'CI of a median — impossible by formula, easy by bootstrap',
+          lang: 'python',
+          code: `import random, statistics
+random.seed(42)
+
+sessions = [2.1, 3.4, 2.8, 45.0, 3.1, 2.5, 4.2, 3.8, 2.9, 60.2, 3.3, 2.7]
+
+boots = []
+for _ in range(3000):
+    resample = random.choices(sessions, k=len(sessions))
+    boots.append(statistics.median(resample))
+boots.sort()
+
+lo, hi = boots[int(0.025 * 3000)], boots[int(0.975 * 3000)]
+print(f"median: {statistics.median(sessions)}")
+print(f"95% bootstrap CI: [{lo:.2f}, {hi:.2f}]")`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-st-bs-1',
+          title: 'Build a generic bootstrap_ci',
+          lang: 'python',
+          prompt: `Implement \`bootstrap_ci(data, stat_fn, n_boot)\` returning a \`(lo, hi)\` 95% CI:
+- each iteration: \`random.choices(data, k=len(data))\`, apply \`stat_fn\`
+- sort results; take the values at index \`int(0.025 * n_boot)\` and \`int(0.975 * n_boot)\`
+
+Then compute \`ci_median\` for the latencies using \`statistics.median\`.`,
+          starter: `import random, statistics
+random.seed(7)
+
+latencies = [102, 98, 110, 95, 105, 99, 230, 101, 97, 103, 108, 96]
+
+def bootstrap_ci(data, stat_fn, n_boot=4000):
+    pass
+
+ci_median = bootstrap_ci(latencies, statistics.median)
+print(ci_median)`,
+          solution: `import random, statistics
+random.seed(7)
+
+latencies = [102, 98, 110, 95, 105, 99, 230, 101, 97, 103, 108, 96]
+
+def bootstrap_ci(data, stat_fn, n_boot=4000):
+    boots = []
+    for _ in range(n_boot):
+        resample = random.choices(data, k=len(data))
+        boots.append(stat_fn(resample))
+    boots.sort()
+    return (boots[int(0.025 * n_boot)], boots[int(0.975 * n_boot)])
+
+ci_median = bootstrap_ci(latencies, statistics.median)
+print(ci_median)`,
+          tests: `lo, hi = ci_median
+assert lo < hi, "lower bound must be below upper bound"
+assert min(latencies) <= lo and hi <= max(latencies), "bounds must come from the data's range"
+assert lo <= statistics.median(latencies) <= hi, "the observed median should sit inside its own CI"
+assert hi < 230, "the 230 outlier should not be the upper CI bound for a median"
+mean_lo, mean_hi = bootstrap_ci(latencies, statistics.mean)
+assert mean_hi > hi, "the mean's CI should reach higher — the outlier drags the mean, not the median"
+print("OK: a formula-free CI machine, and it behaves correctly")`,
+          hint: 'Collect stat_fn results in a list, sort it, index at 2.5% and 97.5%. The structural checks pass for any correct implementation.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-st-bs-1',
+          question: 'Why must bootstrap resampling be done WITH replacement?',
+          choices: [
+            'It is faster',
+            'Sampling n items from n without replacement returns the identical dataset every time — zero variation to measure',
+            'Replacement removes outliers',
+            'Python only supports replacement',
+          ],
+          answer: 1,
+          explain:
+            'Without replacement, every "resample" is just the original data reshuffled. Replacement lets some points repeat and others drop out — that variation is the whole signal.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-st-bs-2',
+          question: 'What can the bootstrap NOT fix?',
+          choices: [
+            'Unknown formulas for weird statistics',
+            'Asymmetric confidence intervals',
+            'A sample that was biased when collected',
+            'CIs for medians',
+          ],
+          answer: 2,
+          explain:
+            'The bootstrap quantifies sampling noise around the data you have. If the data itself is unrepresentative, you get a precise interval around the wrong answer.',
+        },
+      ],
+    },
+    {
+      id: 'st-power',
+      title: 'Experiment Design: Power & Sample Size',
+      minutes: 16,
+      blocks: [
+        {
+          kind: 'concept',
+          title: '"How long do we need to run this test?"',
+          md: `The question every PM asks, and most analysts can't answer. The vocabulary:
+
+- **MDE (minimum detectable effect)** — the smallest lift worth detecting (e.g. +1 percentage point on a 5% conversion rate)
+- **Power (1 − β)** — probability of detecting that effect if it's real; the standard target is **80%**
+- **α** — false-positive tolerance, usually 5%
+
+The working approximation for comparing two proportions (80% power, α = 5%, per group):
+
+\`n ≈ 16 × p(1−p) / MDE²\`
+
+where p is the baseline rate and MDE is in absolute terms. Implications you should be able to recite:
+
+- **Halving the MDE quadruples the sample size** (the MDE is squared)
+- Tiny baseline rates need enormous samples — detecting +0.1pp on a 2% rate takes ~500k users per group
+- This is why "let's just run it a few days and see" produces false negatives: an underpowered test mostly misses real effects, and the "significant" results it does find are inflated (the winner's curse).`,
+        },
+        {
+          kind: 'example',
+          title: 'Why small effects are expensive',
+          lang: 'python',
+          code: `def sample_size(p, mde):
+    """Per-group n for ~80% power, alpha=5% (two-proportion approximation)."""
+    return 16 * p * (1 - p) / mde ** 2
+
+for mde in [0.05, 0.02, 0.01, 0.005]:
+    print(f"baseline 5%, MDE {mde:.3f}: {sample_size(0.05, mde):,.0f} per group")`,
+        },
+        {
+          kind: 'exercise',
+          id: 'ex-st-pw-1',
+          title: 'The test-length calculator',
+          lang: 'python',
+          prompt: `Implement:
+1. \`sample_size(p, mde)\` — the formula above, \`round()\`-ed to a whole user
+2. \`days_needed(p, mde, daily_users)\` — total days to fill **two** groups of that size, with \`math.ceil\` (a fraction of a day still costs a day)
+
+Then compute \`days\` for: baseline 5%, MDE 1pp (0.01), 4,000 users/day available.`,
+          starter: `import math
+
+def sample_size(p, mde):
+    pass
+
+def days_needed(p, mde, daily_users):
+    pass
+
+days = days_needed(0.05, 0.01, 4000)
+print(sample_size(0.05, 0.01), days)`,
+          solution: `import math
+
+def sample_size(p, mde):
+    return round(16 * p * (1 - p) / mde ** 2)
+
+def days_needed(p, mde, daily_users):
+    return math.ceil(2 * sample_size(p, mde) / daily_users)
+
+days = days_needed(0.05, 0.01, 4000)
+print(sample_size(0.05, 0.01), days)`,
+          tests: `assert sample_size(0.05, 0.01) == 7600, f"got {sample_size(0.05, 0.01)}, expected 7600"
+assert sample_size(0.5, 0.05) == 1600, f"got {sample_size(0.5, 0.05)}"
+assert sample_size(0.1, 0.02) == 3600, f"got {sample_size(0.1, 0.02)}"
+assert days == 4, f"days is {days}: two groups of 7600 = 15200 users / 4000 per day, ceiled"
+print("OK: you can answer the PM's question with numbers")`,
+          hint: '16 × 0.05 × 0.95 / 0.0001 = 7,600 per group. Two groups → 15,200 users → 3.8 days → ceil to 4.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-st-pw-1',
+          question: 'Your test needs 4 weeks for an MDE of 2%. The PM wants to detect 1% instead. New duration?',
+          choices: ['8 weeks', '16 weeks', '6 weeks', 'Still 4 weeks, just less certain'],
+          answer: 1,
+          explain: 'MDE is squared in the denominator: half the effect → 4× the sample → 16 weeks. This single fact reshapes roadmap conversations.',
+        },
+        {
+          kind: 'quiz',
+          id: 'q-st-pw-2',
+          question: 'A test with 30% power finds a "significant" +8% lift. The danger of shipping based on this?',
+          choices: [
+            'None — significant is significant',
+            'Underpowered tests that do reach significance systematically overestimate the effect (winner\'s curse), so the true lift is likely much smaller',
+            'The p-value must be recomputed weekly',
+            'Power only matters for negative results',
+          ],
+          answer: 1,
+          explain:
+            'At low power, only flukishly large observed effects cross the significance line — so the ones you see are biased upward. Expect the "8%" to shrink on relaunch.',
+        },
+      ],
+    },
   ],
 }
