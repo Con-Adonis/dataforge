@@ -1,0 +1,286 @@
+import type { ReadingItem } from '../lib/types'
+
+export const LIBRARY: ReadingItem[] = [
+  // ---------- Foundational Papers ----------
+  {
+    id: 'rd-two-cultures',
+    title: 'Statistical Modeling: The Two Cultures',
+    author: 'Leo Breiman',
+    year: 2001,
+    category: 'Foundational Papers',
+    url: 'https://projecteuclid.org/journals/statistical-science/volume-16/issue-3/Statistical-Modeling--The-Two-Cultures-with-comments-and-a/10.1214/ss/1009213726.full',
+    minutes: 45,
+    summary:
+      'Breiman\'s famous argument that statistics split into two cultures: data models (assume a stochastic process, interpret parameters) vs algorithmic models (predict well, treat nature as a black box). He argued the field over-invested in the first.',
+    why: 'The intellectual frame for the entire stats-vs-ML divide — referenced constantly, and great interview conversation fuel.',
+  },
+  {
+    id: 'rd-tidy-data',
+    title: 'Tidy Data',
+    author: 'Hadley Wickham',
+    year: 2014,
+    category: 'Foundational Papers',
+    url: 'https://vita.had.co.nz/papers/tidy-data.pdf',
+    minutes: 30,
+    summary:
+      'Defines "tidy" structure: each variable a column, each observation a row, each observational unit a table — and shows how most cleaning pain is reshaping messy data into this form.',
+    why: 'The mental model behind pandas/dplyr workflows. Once read, you will never structure a dataset badly again.',
+  },
+  {
+    id: 'rd-random-forests',
+    title: 'Random Forests',
+    author: 'Leo Breiman',
+    year: 2001,
+    category: 'Foundational Papers',
+    url: 'https://link.springer.com/article/10.1023/A:1010933404324',
+    minutes: 40,
+    summary:
+      'The original paper: bagging decorrelated trees with random feature selection, out-of-bag error estimation, and variable importance — still among the most-used algorithms on tabular data.',
+    why: 'Understanding RF deeply (why averaging works, what OOB error is) is a standard ML interview checkpoint.',
+  },
+  {
+    id: 'rd-no-free-lunch',
+    title: 'Statistical Inference: The Big Picture',
+    author: 'Robert Kass',
+    year: 2011,
+    category: 'Foundational Papers',
+    url: 'https://arxiv.org/abs/1106.2895',
+    minutes: 35,
+    summary:
+      'A readable reconciliation of Bayesian and frequentist thinking, proposing "statistical pragmatism" — both are tools for connecting models to data, with assumptions you must own.',
+    why: 'Inoculates you against tribal stats arguments and sharpens how you talk about uncertainty with stakeholders.',
+  },
+  {
+    id: 'rd-anscombe',
+    title: 'Graphs in Statistical Analysis (Anscombe\'s Quartet)',
+    author: 'Francis Anscombe',
+    year: 1973,
+    category: 'Foundational Papers',
+    url: 'https://www.sjsu.edu/faculty/gerstman/StatPrimer/anscombe1973.pdf',
+    minutes: 15,
+    summary:
+      'Four datasets with identical means, variances, correlations and regression lines — and wildly different shapes. The eternal argument for plotting before modeling.',
+    why: 'Fifteen minutes that permanently change your workflow: summary statistics without plots are a trap.',
+  },
+  // ---------- ML & AI ----------
+  {
+    id: 'rd-attention',
+    title: 'Attention Is All You Need',
+    author: 'Vaswani et al.',
+    year: 2017,
+    category: 'ML & AI',
+    url: 'https://arxiv.org/abs/1706.03762',
+    minutes: 50,
+    summary:
+      'Introduced the Transformer: self-attention replacing recurrence, enabling massive parallel training. The architecture behind GPT, BERT, Claude and effectively all modern AI.',
+    why: 'THE paper of the modern AI era. Even a conceptual grasp (what attention computes, why it scales) sets you apart in AI-adjacent roles.',
+  },
+  {
+    id: 'rd-xgboost',
+    title: 'XGBoost: A Scalable Tree Boosting System',
+    author: 'Chen & Guestrin',
+    year: 2016,
+    category: 'ML & AI',
+    url: 'https://arxiv.org/abs/1603.02754',
+    minutes: 40,
+    summary:
+      'The engineering behind the algorithm that dominated a decade of tabular ML: regularized boosting objective, sparsity-aware splits, and system-level optimizations.',
+    why: 'You will use gradient boosting at work. Knowing what the knobs actually do (eta, max_depth, subsample) beats cargo-cult tuning.',
+  },
+  {
+    id: 'rd-word2vec',
+    title: 'Efficient Estimation of Word Representations (word2vec)',
+    author: 'Mikolov et al.',
+    year: 2013,
+    category: 'ML & AI',
+    url: 'https://arxiv.org/abs/1301.3781',
+    minutes: 30,
+    summary:
+      'Words as dense vectors learned from context, where king − man + woman ≈ queen. The conceptual gateway to embeddings — now the backbone of search, recommendations and RAG systems.',
+    why: 'Embeddings are everywhere (vector databases, semantic search, LLM retrieval). This is where the idea clicked for the world.',
+  },
+  {
+    id: 'rd-rules-ml',
+    title: 'Rules of Machine Learning: Best Practices for ML Engineering',
+    author: 'Martin Zinkevich (Google)',
+    year: 2018,
+    category: 'ML & AI',
+    url: 'https://developers.google.com/machine-learning/guides/rules-of-ml',
+    minutes: 45,
+    summary:
+      '43 battle-tested rules from Google: launch without ML first, make metrics measurable, beware silent feedback loops, keep the first model simple and the infrastructure right.',
+    why: 'The closest thing to a decade of production-ML scar tissue in one document. Quoting "Rule #1: don\'t be afraid to launch without ML" wins interviews.',
+  },
+  {
+    id: 'rd-hidden-debt',
+    title: 'Hidden Technical Debt in Machine Learning Systems',
+    author: 'Sculley et al. (Google)',
+    year: 2015,
+    category: 'ML & AI',
+    url: 'https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html',
+    minutes: 35,
+    summary:
+      'Why ML systems rot: entangled features (CACE — change anything, change everything), data dependencies, feedback loops, pipeline jungles. The model is the small box in a huge diagram.',
+    why: 'Explains why "the model works in the notebook" is 10% of the job — the paper that made MLOps a field.',
+  },
+  {
+    id: 'rd-illustrated-transformer',
+    title: 'The Illustrated Transformer',
+    author: 'Jay Alammar',
+    year: 2018,
+    category: 'ML & AI',
+    url: 'https://jalammar.github.io/illustrated-transformer/',
+    minutes: 25,
+    summary:
+      'The visual walkthrough of attention, multi-head mechanisms and positional encoding that taught a generation of practitioners how Transformers actually work.',
+    why: 'Read this before (or instead of) the raw paper — the diagrams make self-attention finally make sense.',
+  },
+  // ---------- Tools & Engineering ----------
+  {
+    id: 'rd-duckdb',
+    title: 'DuckDB: The SQLite for Analytics',
+    author: 'DuckDB team',
+    category: 'Tools & Engineering',
+    url: 'https://duckdb.org/why_duckdb',
+    minutes: 15,
+    summary:
+      'An in-process columnar SQL engine that queries gigabyte-scale Parquet/CSV on your laptop at warehouse speeds — no cluster, no server, pip install and go.',
+    why: 'The tool that deleted "I need Spark for this" from most analyst workflows. Massive momentum; learn it before your interviewer mentions it.',
+  },
+  {
+    id: 'rd-dbt',
+    title: 'The dbt Viewpoint: Analytics Engineering',
+    author: 'dbt Labs',
+    category: 'Tools & Engineering',
+    url: 'https://docs.getdbt.com/community/resources/viewpoint',
+    minutes: 20,
+    summary:
+      'The manifesto that created the analytics engineer role: analytics code deserves software practices — version control, testing, documentation, modularity, CI.',
+    why: 'dbt appears in a huge share of analyst job postings. The viewpoint explains the why; the tooling follows naturally.',
+  },
+  {
+    id: 'rd-airflow',
+    title: 'Apache Airflow Concepts: DAGs & Orchestration',
+    author: 'Apache Airflow docs',
+    category: 'Tools & Engineering',
+    url: 'https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/index.html',
+    minutes: 25,
+    summary:
+      'Pipelines as DAGs of tasks: scheduling, retries, backfills, idempotency. Airflow\'s concepts are the vocabulary of data engineering even where other orchestrators run.',
+    why: '"How would you schedule this?" is a guaranteed question once your work touches pipelines. DAG fluency is the answer.',
+  },
+  {
+    id: 'rd-parquet',
+    title: 'Columnar Storage: Why Parquet Beats CSV',
+    author: 'Apache Parquet docs',
+    category: 'Tools & Engineering',
+    url: 'https://parquet.apache.org/docs/',
+    minutes: 15,
+    summary:
+      'Column-oriented layout, compression, predicate pushdown and schema evolution — why analytics engines read 100× less data from Parquet than CSV.',
+    why: 'Knowing WHY columnar formats are fast (read only the columns you need) is a small fact that signals real engineering understanding.',
+  },
+  {
+    id: 'rd-mlflow',
+    title: 'MLflow: ML Experiment Tracking & Model Registry',
+    author: 'MLflow docs',
+    category: 'Tools & Engineering',
+    url: 'https://mlflow.org/docs/latest/index.html',
+    minutes: 20,
+    summary:
+      'The standard open-source stack for tracking experiments (params, metrics, artifacts), packaging models and managing their lifecycle from staging to production.',
+    why: '"How do you track experiments?" — answering "spreadsheets" ends ML interviews. MLflow is the expected vocabulary.',
+  },
+  {
+    id: 'rd-spark',
+    title: 'Spark: The Definitive Concepts (RDDs to DataFrames)',
+    author: 'Databricks',
+    category: 'Tools & Engineering',
+    url: 'https://spark.apache.org/docs/latest/sql-programming-guide.html',
+    minutes: 30,
+    summary:
+      'Distributed DataFrames, lazy evaluation, partitions and shuffles — the mental model for computing on data too big for one machine.',
+    why: 'Big-data literacy: even if DuckDB handles your work, enterprise job descriptions still say Spark, and the shuffle/partition model is asked about.',
+  },
+  // ---------- Career & Practice ----------
+  {
+    id: 'rd-kaggle-learn',
+    title: 'Kaggle: Competitions as a Training Gym',
+    author: 'Kaggle',
+    category: 'Career & Practice',
+    url: 'https://www.kaggle.com/competitions',
+    minutes: 10,
+    summary:
+      'Live ML competitions with real datasets, public leaderboards and shared winning solutions. The "Getting Started" tier (Titanic, House Prices) is a rite of passage.',
+    why: 'Reading top solutions after a competition ends is the fastest free masterclass in applied ML that exists.',
+  },
+  {
+    id: 'rd-stat-rethinking',
+    title: 'Statistical Rethinking (Lectures)',
+    author: 'Richard McElreath',
+    year: 2023,
+    category: 'Career & Practice',
+    url: 'https://github.com/rmcelreath/stat_rethinking_2023',
+    minutes: 60,
+    summary:
+      'The beloved Bayesian statistics course: causal thinking, multilevel models, and why scientific reasoning must precede model fitting. Free lectures on YouTube.',
+    why: 'The single most recommended resource for going from "runs t-tests" to "thinks causally about data".',
+  },
+  {
+    id: 'rd-telling-story',
+    title: 'Storytelling with Data (blog & makeovers)',
+    author: 'Cole Nussbaumer Knaflic',
+    category: 'Career & Practice',
+    url: 'https://www.storytellingwithdata.com/blog',
+    minutes: 20,
+    summary:
+      'Before/after chart makeovers showing how decluttering, focus and narrative turn default Excel charts into persuasive communication.',
+    why: 'Presentation quality is the most visible differentiator in your portfolio — and the easiest to improve in a weekend.',
+  },
+  {
+    id: 'rd-ds-interviews',
+    title: 'Ace the Data Science Interview (question bank)',
+    author: 'Nick Singh & Kevin Huo',
+    category: 'Career & Practice',
+    url: 'https://www.acethedatascienceinterview.com/',
+    minutes: 30,
+    summary:
+      '201 real interview questions from FAANG and startups across SQL, statistics, ML and product sense — with the companion DataLemur SQL practice site (free tier).',
+    why: 'Drilling real asked-questions beats generic prep. DataLemur\'s free SQL problems pair perfectly with this app\'s SQL track.',
+  },
+  {
+    id: 'rd-refactoring-ds',
+    title: 'Good Enough Practices in Scientific Computing',
+    author: 'Wilson et al.',
+    year: 2017,
+    category: 'Career & Practice',
+    url: 'https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1005510',
+    minutes: 35,
+    summary:
+      'Pragmatic minimum standards: project organization, naming, raw-data immutability, scripted analyses, version control — without demanding you become a software engineer.',
+    why: 'The checklist that makes your portfolio repos look professional. Reviewers notice structure before they read code.',
+  },
+  {
+    id: 'rd-data-disasters',
+    title: 'How Not To Be Wrong: p-hacking & the Garden of Forking Paths',
+    author: 'Andrew Gelman & Eric Loken',
+    year: 2013,
+    category: 'Career & Practice',
+    url: 'http://www.stat.columbia.edu/~gelman/research/unpublished/p_hacking.pdf',
+    minutes: 30,
+    summary:
+      'Why analyses can be wrong even with honest researchers: every data-dependent choice (which subgroups, which outliers, which metric) silently multiplies comparisons.',
+    why: 'Reading this makes you the person in the room who catches false discoveries before they ship — a reputation worth gold.',
+  },
+  {
+    id: 'rd-fivethirtyeight',
+    title: 'FiveThirtyEight\'s Data Journalism (and open datasets)',
+    author: 'FiveThirtyEight',
+    category: 'Career & Practice',
+    url: 'https://github.com/fivethirtyeight/data',
+    minutes: 15,
+    summary:
+      'Open datasets behind published stories — politics, sports, culture — clean enough to start fast, real enough to be interesting. Great portfolio raw material.',
+    why: 'Analyses of these datasets come with a built-in narrative hook, which makes portfolio write-ups dramatically more readable.',
+  },
+]

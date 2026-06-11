@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npm create vite@latest . -- --template react-ts --no-interactive)",
+      "mcp__Claude_Preview__preview_start"
+    ]
+  }
+}
